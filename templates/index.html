@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Taskly — Prioritas Tugas Mahasiswa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-mark">✓</span><span>Taskly</span></div>
+    <nav>
+      <a class="nav-link active" href="#" data-page="dashboard"><span>▦</span>Dashboard</a>
+      <a class="nav-link" href="#" data-page="tasks"><span>☷</span>Daftar Tugas</a>
+      <a class="nav-link" href="#" data-action="add"><span>⊕</span>Tambah Tugas</a>
+      <a class="nav-link" href="#" data-page="priority"><span>⚑</span>Prioritas Tugas</a>
+      <a class="nav-link" href="#" data-page="stats"><span>▥</span>Statistik & Analisis</a>
+      <a class="nav-link" href="#" data-page="history"><span>◴</span>Riwayat Tugas</a>
+    </nav>
+    <div class="tip-box"><strong>Tips hari ini</strong><p>Kerjakan tugas dengan deadline terdekat lebih dulu, lalu istirahat 5 menit.</p></div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div><h2 id="greeting">Halo, Mahasiswa! 👋</h2><p>Yuk, selesaikan tugasmu satu per satu hari ini.</p></div>
+      <div class="top-actions"><button class="icon-btn" id="notifyBtn" title="Notifikasi">♧</button><div class="profile"><span class="avatar">MH</span><div><b>Mahasiswa Hebat</b><small>Teknik Informatika, Sem. 5</small></div></div></div>
+    </header>
+
+    <section id="dashboardPage" class="page">
+      <section class="hero">
+        <div><h1>Let’s Get Things Done!</h1><p>Atur prioritas, kelola waktumu, dan capai target akademikmu.</p>
+          <button class="btn btn-orange" data-action="add">⊕ &nbsp;Tambah Tugas</button></div>
+        <div class="hero-shapes"><i></i><b></b><em></em></div>
+      </section>
+      <section class="stats-grid">
+        <article class="stat-card"><span class="stat-icon purple">☷</span><div><strong id="totalCount">0</strong><small>Total Tugas</small></div></article>
+        <article class="stat-card"><span class="stat-icon teal">✓</span><div><strong id="doneCount">0</strong><small>Tugas Selesai</small></div></article>
+        <article class="stat-card"><span class="stat-icon coral">⚑</span><div><strong id="highCount">0</strong><small>Prioritas Tinggi</small></div></article>
+        <article class="stat-card"><span class="stat-icon yellow">◷</span><div><strong id="soonCount">0</strong><small>Segera Deadline</small></div></article>
+      </section>
+      <section class="dashboard-grid">
+        <article class="panel priority-panel"><div class="panel-heading"><h3>Prioritas Saya</h3><button class="text-btn" data-page="priority">Lihat peringkat</button></div><div id="priorityPreview" class="priority-list"></div></article>
+        <div class="right-stack">
+          <article class="panel progress-panel"><h3>Progres Tugas</h3><div class="progress-content"><div class="donut" id="donut"><div><strong id="percent">0%</strong><small>selesai</small></div></div><div class="legend" id="progressLegend"></div></div></article>
+          <article class="panel deadline-panel"><h3>Deadline Mendatang</h3><div class="week-strip" id="weekStrip"></div><div id="upcomingList"></div></article>
+        </div>
+      </section>
+    </section>
+
+    <section id="tasksPage" class="page hidden">
+      <div class="page-heading"><div><h1>Daftar Tugas</h1><p>Kelola semua tugas perkuliahanmu dalam satu tempat.</p></div><button class="btn btn-primary" data-action="add">＋ Tambah Tugas</button></div>
+      <div class="stats-grid compact">
+        <article class="stat-card"><span class="stat-icon purple">☷</span><div><strong id="allCount">0</strong><small>Semua Tugas</small></div></article>
+        <article class="stat-card"><span class="stat-icon yellow">◷</span><div><strong id="todoCount">0</strong><small>Belum Dikerjakan</small></div></article>
+        <article class="stat-card"><span class="stat-icon teal">↻</span><div><strong id="progressCount">0</strong><small>Sedang Dikerjakan</small></div></article>
+        <article class="stat-card"><span class="stat-icon green">✓</span><div><strong id="doneCount2">0</strong><small>Selesai</small></div></article>
+      </div>
+      <article class="panel table-panel"><div class="filters"><input id="searchInput" placeholder="Cari nama tugas atau mata kuliah..."><select id="statusFilter"><option value="">Semua status</option><option value="0">Belum Dikerjakan</option><option value="1">Sedang Dikerjakan</option><option value="2">Selesai</option></select></div><div class="table-wrap"><table><thead><tr><th>Nama Tugas</th><th>Mata Kuliah</th><th>Deadline</th><th>Kesulitan</th><th>Prioritas</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="taskTable"></tbody></table></div></article>
+    </section>
+
+    <section id="priorityPage" class="page hidden">
+      <div class="page-heading"><div><h1>Prioritas Tugas</h1><p>Temukan tugas yang perlu kamu kerjakan lebih dahulu.</p></div><select id="sortPriority"><option value="score">Skor tertinggi</option><option value="deadline">Deadline terdekat</option></select></div>
+      <div class="info-banner">Sistem menentukan rekomendasi prioritas berdasarkan kedekatan deadline, tingkat kesulitan, dan beban tugas lainnya.</div>
+      <div id="priorityFull" class="priority-cards"></div>
+    </section>
+
+    <section id="statsPage" class="page hidden">
+      <div class="page-heading"><div><h1>Statistik & Analisis</h1><p>Kenali pola pengerjaan tugas dan perkembangan akademikmu.</p></div></div>
+      <div class="stats-grid compact"><article class="stat-card"><span class="stat-icon purple">☷</span><div><strong id="statsTotal">0</strong><small>Total Tugas</small></div></article><article class="stat-card"><span class="stat-icon coral">◈</span><div><strong id="avgDifficulty">0/5</strong><small>Rata-rata Kesulitan</small></div></article><article class="stat-card"><span class="stat-icon yellow">◷</span><div><strong id="avgDays">0 hari</strong><small>Rata-rata Sisa Hari</small></div></article><article class="stat-card"><span class="stat-icon teal">✓</span><div><strong id="completionRate">0%</strong><small>Tugas Selesai</small></div></article></div>
+      <div class="chart-grid"><article class="panel"><h3>Distribusi Status Tugas</h3><div id="statusBars" class="bars"></div></article><article class="panel"><h3>Tugas per Tingkat Kesulitan</h3><div id="difficultyBars" class="bars"></div></article></div>
+    </section>
+
+    <section id="historyPage" class="page hidden">
+      <div class="page-heading"><div><h1>Riwayat Tugas</h1><p>Lihat kembali perjalanan dan progres penyelesaian tugasmu.</p></div></div>
+      <article class="panel table-panel"><div class="filters"><input id="historySearch" placeholder="Cari nama tugas..."></div><div class="table-wrap"><table><thead><tr><th>Nama Tugas</th><th>Mata Kuliah</th><th>Deadline</th><th>Tanggal Penyelesaian</th><th>Status Pengerjaan</th></tr></thead><tbody id="historyTable"></tbody></table></div></article>
+    </section>
+  </main>
+</div>
+
+<div class="modal-backdrop hidden" id="taskModal"><form class="modal" id="taskForm"><div class="modal-head"><div><h2 id="modalTitle">Tambah Tugas Baru</h2><p>Lengkapi detail tugas di bawah ini.</p></div><button type="button" class="close-btn" id="closeModal">×</button></div><input type="hidden" id="taskId"><label>Nama Tugas *<input id="taskName" required placeholder="Contoh: Tugas Analisis Data"></label><label>Mata Kuliah *<select id="taskCourse" required><option>Probabilitas dan Statistika</option><option>Pemrograman Web</option><option>UI/UX</option><option>Etika Profesi</option><option>Jaringan Komputer</option><option>Basis Data</option><option>Struktur Data</option><option>Kecerdasan Buatan</option><option>Kalkulus</option></select></label><label>Deskripsi Tugas<textarea id="taskDescription" rows="3" placeholder="Catatan singkat (opsional)"></textarea></label><div class="form-row"><label>Tanggal Pemberian *<input id="givenDate" type="date" required></label><label>Deadline *<input id="deadlineDate" type="date" required></label></div><div class="form-row"><label>Tingkat Kesulitan *<select id="difficulty"><option value="1">1 — Sangat Mudah</option><option value="2">2 — Mudah</option><option value="3" selected>3 — Sedang</option><option value="4">4 — Sulit</option><option value="5">5 — Sangat Sulit</option></select></label><label>Status Tugas<select id="taskStatus"><option value="0">Belum Dikerjakan</option><option value="1">Sedang Dikerjakan</option><option value="2">Selesai</option></select></label></div><div class="modal-actions"><button type="button" class="btn btn-light" id="cancelModal">Batal</button><button class="btn btn-primary" type="submit">Simpan Tugas</button></div></form></div>
+<div class="toast" id="toast"></div>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body></html>
