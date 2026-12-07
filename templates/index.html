@@ -25,7 +25,13 @@
   <main class="main">
     <header class="topbar">
       <div><h2 id="greeting">Halo, Mahasiswa! 👋</h2><p>Yuk, selesaikan tugasmu satu per satu hari ini.</p></div>
-      <div class="top-actions"><button class="icon-btn" id="notifyBtn" title="Notifikasi">♧</button><div class="profile"><span class="avatar">MH</span><div><b>Mahasiswa Hebat</b><small>Teknik Informatika, Sem. 5</small></div></div></div>
+      <div class="top-actions"><div class="notif-wrap">
+        <button class="icon-btn" id="notifyBtn" title="Notifikasi" aria-haspopup="true" aria-expanded="false"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" height="24px" width="24px" fill="#000000"><path d="M4,19V17H6V10Q6,7.93 7.25,6.31T10.5,4.2V3.5q0-0.63 0.44-1.06T12,2t1.06,0.44T13.5,3.5V4.2q2,0.5 3.25,2.11T18,10v7h2v2H4Zm8-7.5ZM12,22q-0.82,0-1.41-0.59T10,20h4q0,0.82-0.59,1.41T12,22ZM8,17h8V10q0-1.65-1.17-2.82T12,6T9.18,7.18T8,10v7Z"/></svg><span class="notif-badge hidden" id="notifBadge">0</span></button>
+        <div class="notif-panel hidden" id="notifPanel">
+          <div class="notif-head"><b>Notifikasi</b><button type="button" class="text-btn" id="pushToggleBtn">Aktifkan push</button></div>
+          <div id="notifList"></div>
+        </div>
+      </div><div class="profile"><span class="avatar">MH</span><div><b>Mahasiswa Hebat</b><small>Teknik Informatika, Sem. 5</small></div></div></div>
     </header>
 
     <section id="dashboardPage" class="page">
@@ -76,10 +82,15 @@
       <div class="page-heading"><div><h1>Riwayat Tugas</h1><p>Lihat kembali perjalanan dan progres penyelesaian tugasmu.</p></div></div>
       <article class="panel table-panel"><div class="filters"><input id="historySearch" placeholder="Cari nama tugas..."></div><div class="table-wrap"><table><thead><tr><th>Nama Tugas</th><th>Mata Kuliah</th><th>Deadline</th><th>Tanggal Penyelesaian</th><th>Status Pengerjaan</th></tr></thead><tbody id="historyTable"></tbody></table></div></article>
     </section>
+
+    <footer class="site-footer">
+      <p>© <span id="footerYear">2026</span> Taskly | Sigma. All rights reserved.</p>
+    </footer>
   </main>
 </div>
 
 <div class="modal-backdrop hidden" id="taskModal"><form class="modal" id="taskForm"><div class="modal-head"><div><h2 id="modalTitle">Tambah Tugas Baru</h2><p>Lengkapi detail tugas di bawah ini.</p></div><button type="button" class="close-btn" id="closeModal">×</button></div><input type="hidden" id="taskId"><label>Nama Tugas *<input id="taskName" required placeholder="Contoh: Tugas Analisis Data"></label><label>Mata Kuliah *<select id="taskCourse" required><option>Probabilitas dan Statistika</option><option>Pemrograman Web</option><option>UI/UX</option><option>Etika Profesi</option><option>Jaringan Komputer</option><option>Basis Data</option><option>Struktur Data</option><option>Kecerdasan Buatan</option><option>Kalkulus</option></select></label><label>Deskripsi Tugas<textarea id="taskDescription" rows="3" placeholder="Catatan singkat (opsional)"></textarea></label><div class="form-row"><label>Tanggal Pemberian *<input id="givenDate" type="date" required></label><label>Deadline *<input id="deadlineDate" type="date" required></label></div><div class="form-row"><label>Tingkat Kesulitan *<select id="difficulty"><option value="1">1 — Sangat Mudah</option><option value="2">2 — Mudah</option><option value="3" selected>3 — Sedang</option><option value="4">4 — Sulit</option><option value="5">5 — Sangat Sulit</option></select></label><label>Status Tugas<select id="taskStatus"><option value="0">Belum Dikerjakan</option><option value="1">Sedang Dikerjakan</option><option value="2">Selesai</option></select></label></div><div class="modal-actions"><button type="button" class="btn btn-light" id="cancelModal">Batal</button><button class="btn btn-primary" type="submit">Simpan Tugas</button></div></form></div>
 <div class="toast" id="toast"></div>
+<script>document.getElementById("footerYear").textContent=new Date().getFullYear();</script>
 <script src="{{ url_for('static', filename='app.js') }}"></script>
 </body></html>

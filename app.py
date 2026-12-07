@@ -1,8 +1,10 @@
 import os
+import json
+import threading
+import time
 from datetime import date, datetime
-from flask import Flask, render_template, request, jsonify
-import pymysql
-from pymysql.cursors import DictCursor
+from flask import Flask, render_template, request, jsonify, send_from_directory
+from pywebpush import webpush, WebPushException
 
 app = Flask(__name__)
 
@@ -206,5 +208,116 @@ def validate_task(data):
     if not 1 <= int(data["kesulitan"]) <= 5 or not 0 <= int(data["status"]) <= 2:
         raise ValueError("Nilai kesulitan atau status tidak valid.")
 
+# ===================== WEB PUSH =====================
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+VAPID_PRIVATE_FILE = os.path.join(BASE_DIR, "vapid_private.pem")
+VAPID_PUBLIC_FILE = os.path.join(BASE_DIR, "vapid_public.txt")
+SUBS_FILE = os.path.join(BASE_DIR, "subscriptions.json")
+VAPID_SUBJECT = os.getenv("VAPID_SUBJECT", "mailto:kamu@example.com")  # ganti dengan emailmu
+subs_lock = threading.Lock()
+notified = set()  # (id_tugas, tanggal) supaya tidak spam
+
+def load_subs():
+    try:
+        with open(SUBS_FILE, encoding="utf-8") as f:
+            return json.load(f)
+    except (FileNotFoundError, ValueError):
+        return []
+
+def save_subs(subs):
+    with open(SUBS_FILE, "w", encoding="utf-8") as f:
+        json.dump(subs, f)
+
+def send_push(title, body, tag=None):
+    with subs_lock:
+        alive = []
+        for sub in load_subs():
+            try:
+                webpush(
+                    subscription_info=sub,
+                    data=json.dumps({"title": title, "body": body, "tag": tag}),
+                    vapid_private_key=VAPID_PRIVATE_FILE,
+                    vapid_claims={"sub": VAPID_SUBJECT},
+                    ttl=86400,
+                )
+                alive.append(sub)
+            except WebPushException as e:
+                status = e.response.status_code if e.response is not None else None
+                if status in (404, 410):
+                    print("Subscription kedaluwarsa, dihapus.")
+                    continue
+                print("Push gagal:", e)
+                alive.append(sub)
+            except Exception as e:
+                print("Push error:", e)
+                alive.append(sub)
+        save_subs(alive)
+
+@app.route("/sw.js")
+def service_worker():
+    return send_from_directory("static", "sw.js", mimetype="application/javascript")
+
+@app.get("/api/push/public-key")
+def api_push_key():
+    with open(VAPID_PUBLIC_FILE) as f:
+        return jsonify({"key": f.read().strip()})
+
+@app.post("/api/push/subscribe")
+def api_push_subscribe():
+    sub = request.get_json(force=True)
+    if not sub.get("endpoint") or "keys" not in sub:
+        return jsonify({"ok": False, "error": "Subscription tidak valid."}), 400
+    with subs_lock:
+        subs = [s for s in load_subs() if s["endpoint"] != sub["endpoint"]]
+        subs.append({"endpoint": sub["endpoint"], "keys": sub["keys"]})
+        save_subs(subs)
+    return jsonify({"ok": True})
+
+@app.post("/api/push/test")
+def api_push_test():
+    send_push("\U0001F514 Tes Taskly", "Kalau ini muncul, Web Push sudah jalan!", "test")
+    return jsonify({"ok": True})
+def check_deadlines():
+    today = date.today()
+    sent = 0
+    for t in get_tasks():
+        if int(t["status"]) == 2:
+            continue
+        remaining = (date.fromisoformat(t["deadline"]) - today).days
+        if remaining > 1:
+            continue
+        key = (t["id"], today.isoformat())
+        if key in notified:
+            continue
+        if remaining < 0:
+            msg = f"Terlambat {-remaining} hari"
+        elif remaining == 0:
+            msg = "Deadline HARI INI!"
+        else:
+            msg = "Deadline besok"
+        send_push(f"\u23f0 {t['nama']}", f"{t['mata_kuliah']} \u00b7 {msg}", f"{t['id']}:{today}")
+        notified.add(key)
+        sent += 1
+    return sent
+
+def deadline_watcher():
+    while True:
+        try:
+            if not load_subs():
+                time.sleep(60)
+                continue
+            check_deadlines()
+        except Exception as e:
+            print("Watcher error:", e)
+        time.sleep(900)
+
+@app.post("/api/push/deadline-now")
+def api_push_deadline_now():
+    notified.clear()  # reset supaya bisa dikirim ulang
+    return jsonify({"ok": True, "sent": check_deadlines()})
+
 if __name__ == "__main__":
+    # Guard ini mencegah watcher jalan dobel karena reloader debug Flask
+    if os.environ.get("WERKZEUG_RUN_MAIN") == "true":
+        threading.Thread(target=deadline_watcher, daemon=True).start()
     app.run(debug=True)
