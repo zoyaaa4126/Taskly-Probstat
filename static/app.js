@@ -8,7 +8,7 @@ const statusClass = s => Number(s)===2?"done":Number(s)===1?"doing":"todo";
 function toast(msg){$("toast").textContent=msg;$("toast").classList.add("show");setTimeout(()=>$("toast").classList.remove("show"),2500)}
 async function api(url,options={}){const r=await fetch(url,{headers:{"Content-Type":"application/json"},...options});const data=await r.json();if(!r.ok)throw new Error(data.error||"Terjadi kesalahan");return data}
 async function load(){try{dashboard=await api("/api/dashboard");tasks=dashboard.tasks;renderAll();}catch(e){toast(e.message)}}
-function renderAll(){renderDashboard();renderTasks();renderPriority();renderStats();renderHistory();}
+function renderAll(){renderDashboard();renderTasks();renderPriority();renderStats();renderHistory();renderNotifs();}
 function renderDashboard(){
  const d=dashboard;$("totalCount").textContent=d.total;$("doneCount").textContent=d.done;$("highCount").textContent=d.high;$("soonCount").textContent=d.soon;$("percent").textContent=d.percent+"%";
  const p=d.percent, done=d.done, doing=d.in_progress, todo=d.todo;
@@ -41,5 +41,75 @@ $("taskForm").addEventListener("submit",async e=>{e.preventDefault();let id=$("t
 $("closeModal").onclick=$("cancelModal").onclick=closeModal;
 $("taskModal").addEventListener("click",e=>{if(e.target===$("taskModal"))closeModal()});
 $("searchInput").addEventListener("input",renderTasks);$("statusFilter").addEventListener("change",renderTasks);$("historySearch").addEventListener("input",renderHistory);$("sortPriority").addEventListener("change",renderPriority);
-$("notifyBtn").onclick=()=>{let urgent=dashboard.priorities.filter(t=>t.sisa_hari<=3);alert(urgent.length?urgent.map(t=>`${t.nama} — ${t.sisa_hari} hari lagi`).join("\n"):"Tidak ada deadline mendesak.")};
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("/sw.js").catch(e => console.warn("SW gagal:", e));
+}
+
+function urlBase64ToUint8Array(b64) {
+  const pad = "=".repeat((4 - b64.length % 4) % 4);
+  const raw = atob((b64 + pad).replace(/-/g, "+").replace(/_/g, "/"));
+  return Uint8Array.from([...raw].map(c => c.charCodeAt(0)));
+}
+
+async function enablePush() {
+  if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
+    toast("Browser ini tidak mendukung Web Push."); return;
+  }
+  if (Notification.permission === "denied") {
+    toast("Notifikasi diblokir. Aktifkan lewat ikon gembok di address bar."); return;
+  }
+  try {
+    const perm = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
+    if (perm !== "granted") { toast("Izin notifikasi ditolak."); return; }
+    const reg = await navigator.serviceWorker.ready;
+    const { key } = await api("/api/push/public-key");
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) {
+      sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(key),
+      });
+    }
+    await api("/api/push/subscribe", { method: "POST", body: JSON.stringify(sub) });
+    localStorage.setItem("pushOn", "1");
+    toast("Web Push aktif. Notifikasi deadline akan dikirim dari server.");
+  } catch (e) {
+    toast("Gagal mengaktifkan push: " + e.message);
+  }
+}
+
+// ---------- Panel notifikasi di dalam halaman ----------
+function notifItems() {
+  return (dashboard?.priorities || []).filter(t => t.sisa_hari <= 3).sort((a, b) => a.sisa_hari - b.sisa_hari);
+}
+function renderNotifs() {
+  const items = notifItems();
+  $("notifBadge").textContent = items.length;
+  $("notifBadge").classList.toggle("hidden", items.length === 0);
+  $("notifList").innerHTML = items.map(t => {
+    const label = t.sisa_hari < 0 ? `Terlambat ${-t.sisa_hari} hari`
+                : t.sisa_hari === 0 ? "Deadline hari ini"
+                : t.sisa_hari === 1 ? "Deadline besok" : `${t.sisa_hari} hari lagi`;
+    return `<div class="notif-item ${t.sisa_hari <= 0 ? "late" : "soon"}"><span class="notif-dot"></span><div><b>${esc(t.nama)}</b><small>${esc(t.mata_kuliah)} &middot; ${label}</small></div></div>`;
+  }).join("") || '<p class="notif-empty">Tidak ada deadline mendesak. &#127881;</p>';
+  updatePushButton();
+}
+function updatePushButton() {
+  const on = ("Notification" in window) && Notification.permission === "granted" && localStorage.getItem("pushOn") === "1";
+  $("pushToggleBtn").textContent = on ? "Push aktif \u2713" : "Aktifkan push";
+  $("pushToggleBtn").disabled = on;
+}
+$("notifyBtn").onclick = e => {
+  e.stopPropagation();
+  const hidden = $("notifPanel").classList.toggle("hidden");
+  $("notifyBtn").setAttribute("aria-expanded", String(!hidden));
+};
+document.addEventListener("click", e => {
+  if (!e.target.closest(".notif-wrap")) $("notifPanel").classList.add("hidden");
+});
+$("pushToggleBtn").onclick = async () => {
+  if (typeof enablePush !== "function") { toast("Kode Web Push belum ada di app.js."); return; }
+  await enablePush();
+  updatePushButton();
+};
 load();

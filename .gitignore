@@ -1,0 +1,6 @@
+
+*.bak
+.venv/
+__pycache__/
+vapid_private.pem
+subscriptions.json
