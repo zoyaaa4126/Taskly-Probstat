@@ -33,3 +33,10 @@ Buka browser ke:
 - Jika MySQL tidak dapat dihubungi, aplikasi otomatis menggunakan data contoh sementara di memori. Data pada mode ini tidak permanen.
 - Rumus prioritas pada starter ini merupakan heuristik awal berdasarkan keterangan pada UI desktop: 50% deadline, 30% kesulitan, 20% beban tugas lain. Jika ingin mempertahankan persis algoritma dari `taskly.py` lama, kirimkan file `taskly.py` agar fungsi perhitungannya bisa disamakan.
 - Grafik dan dashboard diperbarui dari data API Flask.
+
+## Notifikasi email
+1. Aktifkan verifikasi 2 langkah di akun Gmail pengirim, lalu buat "App Password".
+2. Isi `email_config.json`: `user` = alamat Gmail, `password` = App Password. Jangan bagikan file ini.
+3. Jalankan ulang aplikasi, buka menu Pengaturan, isi email penerima, aktifkan notifikasi, simpan.
+
+Pengingat hanya terkirim selama `python app.py` berjalan.

@@ -2,6 +2,11 @@ import os
 import json
 import threading
 import time
+import smtplib
+import html
+from email.message import EmailMessage
+import pymysql
+from pymysql.cursors import DictCursor
 from datetime import date, datetime
 from flask import Flask, render_template, request, jsonify, send_from_directory
 from pywebpush import webpush, WebPushException
@@ -215,7 +220,94 @@ VAPID_PUBLIC_FILE = os.path.join(BASE_DIR, "vapid_public.txt")
 SUBS_FILE = os.path.join(BASE_DIR, "subscriptions.json")
 VAPID_SUBJECT = os.getenv("VAPID_SUBJECT", "mailto:kamu@example.com")  # ganti dengan emailmu
 subs_lock = threading.Lock()
-notified = set()  # (id_tugas, tanggal) supaya tidak spam
+
+SETTINGS_FILE = os.path.join(BASE_DIR, "settings.json")
+COURSES_FILE = os.path.join(BASE_DIR, "courses.json")
+LOG_FILE = os.path.join(BASE_DIR, "reminder_log.json")
+EMAIL_FILE = os.path.join(BASE_DIR, "email_config.json")
+DEFAULT_SETTINGS = {"enabled": False, "email": "", "days_before": 3, "every": 1, "unit": "hari"}
+DEFAULT_COURSES = ["Probabilitas dan Statistika", "Pemrograman Web", "UI/UX", "Etika Profesi", "Jaringan Komputer", "Basis Data", "Struktur Data", "Kecerdasan Buatan", "Kalkulus"]
+check_lock = threading.Lock()
+
+def read_json(path, default):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except (FileNotFoundError, ValueError):
+        return default
+
+def write_json(path, data):
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=2)
+
+def get_settings():
+    return {**DEFAULT_SETTINGS, **read_json(SETTINGS_FILE, {})}
+
+def deadline_color(d):
+    days = (date.fromisoformat(d) - date.today()).days
+    return "#ffd0d0" if days <= 2 else ("#ffe066" if days <= 5 else "#e4f4e3")
+
+def send_email(to, items):
+    cfg = read_json(EMAIL_FILE, {})
+    user = os.getenv("SMTP_USER") or cfg.get("user")
+    password = os.getenv("SMTP_PASSWORD") or cfg.get("password")
+    if not user or not password:
+        raise ValueError("Akun pengirim belum diatur di email_config.json.")
+    msg = EmailMessage()
+    msg["Subject"], msg["From"], msg["To"] = f"Pengingat Taskly: {len(items)} tugas", user, to
+    msg.set_content("\n".join(f"{n} ({c}) - DEADLINE {d}: {l}" for n, c, d, l in items))
+    rows = "".join(
+        f"<p><b>{html.escape(n)}</b> ({html.escape(c)})<br>"
+        f"<mark style='background:{deadline_color(d)};font-size:16px'><b>Deadline {d} - {l}</b></mark></p>"
+        for n, c, d, l in items)
+    msg.add_alternative(rows, subtype="html")
+    with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=20) as smtp:
+        smtp.login(user, password)
+        smtp.send_message(msg)
+
+@app.errorhandler(ValueError)
+def bad_request(e):
+    return jsonify({"ok": False, "error": str(e)}), 400
+
+@app.route("/api/settings", methods=["GET", "PUT"])
+def api_settings():
+    if request.method == "PUT":
+        d = request.get_json(force=True)
+        new = {"enabled": bool(d.get("enabled")), "email": str(d.get("email", "")).strip(),
+               "days_before": int(d.get("days_before", 3)), "every": int(d.get("every", 1)),
+               "unit": d.get("unit", "hari")}
+        if new["days_before"] < 0 or new["every"] < 1 or new["unit"] not in ("menit", "jam", "hari"):
+            raise ValueError("Angka pengingat tidak valid.")
+        if new["enabled"] and new["email"] and "@" not in new["email"]:
+            raise ValueError("Alamat email tidak valid.")
+        write_json(SETTINGS_FILE, new)
+        write_json(LOG_FILE, {})
+    return jsonify(get_settings())
+
+@app.route("/api/courses", methods=["GET", "POST", "DELETE"])
+def api_courses():
+    courses = read_json(COURSES_FILE, DEFAULT_COURSES[:])
+    if request.method != "GET":
+        name = str(request.get_json(force=True).get("nama", "")).strip()[:120]
+        if not name:
+            raise ValueError("Nama mata kuliah wajib diisi.")
+        if request.method == "DELETE":
+            courses = [c for c in courses if c != name]
+        elif name.lower() not in [c.lower() for c in courses]:
+            courses.append(name)
+        write_json(COURSES_FILE, courses)
+    return jsonify(courses)
+
+@app.post("/api/email/test")
+def api_email_test():
+    to = get_settings()["email"]
+    if not to:
+        raise ValueError("Isi dan simpan alamat email dulu.")
+    try:
+        send_email(to, [("Contoh tugas", "Tes Taskly", date.today().isoformat(), "ini email percobaan")])
+    except (smtplib.SMTPException, OSError) as e:
+        raise ValueError(f"Email gagal dikirim: {e}")
+    return jsonify({"ok": True})
 
 def load_subs():
     try:
@@ -277,44 +369,54 @@ def api_push_subscribe():
 def api_push_test():
     send_push("\U0001F514 Tes Taskly", "Kalau ini muncul, Web Push sudah jalan!", "test")
     return jsonify({"ok": True})
-def check_deadlines():
-    today = date.today()
-    sent = 0
-    for t in get_tasks():
-        if int(t["status"]) == 2:
-            continue
-        remaining = (date.fromisoformat(t["deadline"]) - today).days
-        if remaining > 1:
-            continue
-        key = (t["id"], today.isoformat())
-        if key in notified:
-            continue
-        if remaining < 0:
-            msg = f"Terlambat {-remaining} hari"
-        elif remaining == 0:
-            msg = "Deadline HARI INI!"
-        else:
-            msg = "Deadline besok"
-        send_push(f"\u23f0 {t['nama']}", f"{t['mata_kuliah']} \u00b7 {msg}", f"{t['id']}:{today}")
-        notified.add(key)
-        sent += 1
-    return sent
+def check_deadlines(force=False):
+    cfg = get_settings()
+    if not cfg["enabled"]:
+        return 0
+    with check_lock:
+        today, now = date.today(), time.time()
+        gap = cfg["every"] * {"menit": 60, "jam": 3600, "hari": 86400}[cfg["unit"]]
+        log = read_json(LOG_FILE, {})
+        due, items, pushes = [], [], []
+        for t in get_tasks():
+            remaining = (date.fromisoformat(t["deadline"]) - today).days
+            key = f"{t['id']}:{t['deadline']}"
+            if int(t["status"]) == 2 or remaining > cfg["days_before"]:
+                continue
+            label = f"terlambat {-remaining} hari" if remaining < 0 else ("HARI INI" if remaining == 0 else f"{remaining} hari lagi")
+            item = (t["nama"], t["mata_kuliah"], t["deadline"], label)
+            # Deadline hari ini: push tiap 1 jam. Email tetap ikut pengaturan user.
+            push_gap = 3600 if remaining == 0 else gap
+            if force or now - log.get("push:" + key, 0) >= push_gap:
+                pushes.append(item)
+                due.append("push:" + key)
+            if cfg["email"] and (force or now - log.get(key, 0) >= gap):
+                items.append(item)
+                due.append(key)
+        if not due:
+            return 0
+        for n, c, d, label in pushes:
+            send_push(f"\u23f0 {n}", f"{c}: deadline {d}, {label}", f"{n}:{d}")
+        if items:
+            try:
+                send_email(cfg["email"], items)
+            except Exception as e:
+                print("Email gagal:", e)
+        log.update({k: now for k in due})
+        write_json(LOG_FILE, log)
+        return len(items)
 
 def deadline_watcher():
     while True:
         try:
-            if not load_subs():
-                time.sleep(60)
-                continue
             check_deadlines()
         except Exception as e:
             print("Watcher error:", e)
-        time.sleep(900)
+        time.sleep(60)
 
 @app.post("/api/push/deadline-now")
 def api_push_deadline_now():
-    notified.clear()  # reset supaya bisa dikirim ulang
-    return jsonify({"ok": True, "sent": check_deadlines()})
+    return jsonify({"ok": True, "sent": check_deadlines(force=True)})
 
 if __name__ == "__main__":
     # Guard ini mencegah watcher jalan dobel karena reloader debug Flask

@@ -15,9 +15,11 @@
       <a class="nav-link active" href="#" data-page="dashboard"><span>▦</span>Dashboard</a>
       <a class="nav-link" href="#" data-page="tasks"><span>☷</span>Daftar Tugas</a>
       <a class="nav-link" href="#" data-action="add"><span>⊕</span>Tambah Tugas</a>
+      <a class="nav-link" href="#" data-page="courses"><span>✎</span>Mata Kuliah</a>
       <a class="nav-link" href="#" data-page="priority"><span>⚑</span>Prioritas Tugas</a>
       <a class="nav-link" href="#" data-page="stats"><span>▥</span>Statistik & Analisis</a>
       <a class="nav-link" href="#" data-page="history"><span>◴</span>Riwayat Tugas</a>
+      <a class="nav-link" href="#" data-page="settings"><span>⚙</span>Pengaturan</a>
     </nav>
     <div class="tip-box"><strong>Tips hari ini</strong><p>Kerjakan tugas dengan deadline terdekat lebih dulu, lalu istirahat 5 menit.</p></div>
   </aside>
@@ -31,7 +33,7 @@
           <div class="notif-head"><b>Notifikasi</b><button type="button" class="text-btn" id="pushToggleBtn">Aktifkan push</button></div>
           <div id="notifList"></div>
         </div>
-      </div><div class="profile"><span class="avatar">MH</span><div><b>Mahasiswa Hebat</b><small>Teknik Informatika, Sem. 5</small></div></div></div>
+      </div>
     </header>
 
     <section id="dashboardPage" class="page">
@@ -83,13 +85,38 @@
       <article class="panel table-panel"><div class="filters"><input id="historySearch" placeholder="Cari nama tugas..."></div><div class="table-wrap"><table><thead><tr><th>Nama Tugas</th><th>Mata Kuliah</th><th>Deadline</th><th>Tanggal Penyelesaian</th><th>Status Pengerjaan</th></tr></thead><tbody id="historyTable"></tbody></table></div></article>
     </section>
 
+    <section id="coursesPage" class="page hidden">
+      <div class="page-heading"><div><h1>Mata Kuliah</h1><p>Tambahkan mata kuliahmu sendiri.</p></div></div>
+      <article class="panel form-panel"><form id="courseForm" class="filters"><input id="courseName" required maxlength="120" placeholder="Nama mata kuliah"><button class="btn btn-primary">Tambah mata kuliah</button></form><div id="courseItems"></div></article>
+    </section>
+
+    <section id="settingsPage" class="page hidden">
+      <div class="page-heading"><div><h1>Pengaturan</h1><p>Atur kapan dan ke mana pengingat dikirim.</p></div></div>
+      <article class="panel form-panel"><form id="settingsForm">
+        <label class="check"><input type="checkbox" id="setEnabled"> Aktifkan notifikasi</label>
+        <label>Email penerima<input type="email" id="setEmail" placeholder="nama@email.com"></label>
+        <label>Mulai ingatkan berapa hari sebelum deadline<input type="number" id="setDays" min="0" required></label>
+        <label>Ulangi pengingat setiap<input type="number" id="setEvery" min="1" required></label>
+        <label>Satuan<select id="setUnit"><option value="menit">menit</option><option value="jam">jam</option><option value="hari">hari</option></select></label>
+        <button class="btn btn-primary">Simpan pengaturan</button> <button type="button" class="btn btn-light" id="testEmail">Kirim email tes</button>
+      </form></article>
+    </section>
+
     <footer class="site-footer">
-      <p>© <span id="footerYear">2026</span> Taskly | Sigma. All rights reserved.</p>
+      <p>© <span id="footerYear">2026</span> Taskly | Sigma. All rights reserved.
+        <br><br>
+        <p>
+          1. Dr. Muh. Asriadi AM, S.Pd., M.Pd. <br>
+          2. Malyhah Azzizah <br>
+          3. Aletha Zoya FAchira <br>
+          4. Ananda Alya P.M <br>
+        </p>
+      </p>
     </footer>
   </main>
 </div>
 
-<div class="modal-backdrop hidden" id="taskModal"><form class="modal" id="taskForm"><div class="modal-head"><div><h2 id="modalTitle">Tambah Tugas Baru</h2><p>Lengkapi detail tugas di bawah ini.</p></div><button type="button" class="close-btn" id="closeModal">×</button></div><input type="hidden" id="taskId"><label>Nama Tugas *<input id="taskName" required placeholder="Contoh: Tugas Analisis Data"></label><label>Mata Kuliah *<select id="taskCourse" required><option>Probabilitas dan Statistika</option><option>Pemrograman Web</option><option>UI/UX</option><option>Etika Profesi</option><option>Jaringan Komputer</option><option>Basis Data</option><option>Struktur Data</option><option>Kecerdasan Buatan</option><option>Kalkulus</option></select></label><label>Deskripsi Tugas<textarea id="taskDescription" rows="3" placeholder="Catatan singkat (opsional)"></textarea></label><div class="form-row"><label>Tanggal Pemberian *<input id="givenDate" type="date" required></label><label>Deadline *<input id="deadlineDate" type="date" required></label></div><div class="form-row"><label>Tingkat Kesulitan *<select id="difficulty"><option value="1">1 — Sangat Mudah</option><option value="2">2 — Mudah</option><option value="3" selected>3 — Sedang</option><option value="4">4 — Sulit</option><option value="5">5 — Sangat Sulit</option></select></label><label>Status Tugas<select id="taskStatus"><option value="0">Belum Dikerjakan</option><option value="1">Sedang Dikerjakan</option><option value="2">Selesai</option></select></label></div><div class="modal-actions"><button type="button" class="btn btn-light" id="cancelModal">Batal</button><button class="btn btn-primary" type="submit">Simpan Tugas</button></div></form></div>
+<div class="modal-backdrop hidden" id="taskModal"><form class="modal" id="taskForm"><div class="modal-head"><div><h2 id="modalTitle">Tambah Tugas Baru</h2><p>Lengkapi detail tugas di bawah ini.</p></div><button type="button" class="close-btn" id="closeModal">×</button></div><input type="hidden" id="taskId"><label>Nama Tugas *<input id="taskName" required placeholder="Contoh: Tugas Analisis Data"></label><label>Mata Kuliah *<input id="taskCourse" list="courseList" required maxlength="120" placeholder="Pilih atau ketik sendiri"><datalist id="courseList"></datalist></label><label>Deskripsi Tugas<textarea id="taskDescription" rows="3" placeholder="Catatan singkat (opsional)"></textarea></label><div class="form-row"><label>Tanggal Pemberian *<input id="givenDate" type="date" required></label><label>Deadline *<input id="deadlineDate" type="date" required></label></div><div class="form-row"><label>Tingkat Kesulitan *<select id="difficulty"><option value="1">1 — Sangat Mudah</option><option value="2">2 — Mudah</option><option value="3" selected>3 — Sedang</option><option value="4">4 — Sulit</option><option value="5">5 — Sangat Sulit</option></select></label><label>Status Tugas<select id="taskStatus"><option value="0">Belum Dikerjakan</option><option value="1">Sedang Dikerjakan</option><option value="2">Selesai</option></select></label></div><div class="modal-actions"><button type="button" class="btn btn-light" id="cancelModal">Batal</button><button class="btn btn-primary" type="submit">Simpan Tugas</button></div></form></div>
 <div class="toast" id="toast"></div>
 <script>document.getElementById("footerYear").textContent=new Date().getFullYear();</script>
 <script src="{{ url_for('static', filename='app.js') }}"></script>
