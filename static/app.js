@@ -1,4 +1,3 @@
-
 let dashboard = null;
 let tasks = [];
 let courses = [];
@@ -172,7 +171,7 @@ function renderDashboard() {
 
                 <div class="task-main">
                     <b>${esc(t.nama)}</b>
-                    <small>${esc(t.mata_kuliah)} · Deadline ${fmt(t.deadline)}</small>
+                    <small>${esc(t.mata_kuliah)} · Deadline ${deadlineMark(t)}</small>
                 </div>
 
                 <span class="pill ${statusClass(t.status)}">
@@ -191,7 +190,7 @@ function renderDashboard() {
                 <span class="calendar-icon">▦</span>
                 <div>
                     <b>${esc(t.nama)}</b>
-                    <small>${Math.max(0, t.sisa_hari)} hari lagi · ${fmt(t.deadline)}</small>
+                    <small>${Math.max(0, t.sisa_hari)} hari lagi · ${deadlineMark(t)}</small>
                 </div>
             </div>
         `).join("") || '<p class="empty">Tidak ada deadline mendatang.</p>';
@@ -237,7 +236,7 @@ function renderTasks() {
                 <tr>
                     <td><b>${esc(t.nama)}</b></td>
                     <td>${esc(t.mata_kuliah)}</td>
-                    <td>${fmt(t.deadline)}</td>
+                    <td>${deadlineMark(t)}</td>
                     <td>${t.kesulitan}/5</td>
                     <td>
                         ${p === "—" ? "—" : `
@@ -285,7 +284,7 @@ function renderPriority() {
             <div class="priority-detail">
                 <b>${esc(t.nama)}</b>
                 <p>
-                    ${esc(t.mata_kuliah)} · ${fmt(t.deadline)}
+                    ${esc(t.mata_kuliah)} · ${deadlineMark(t)}
                     · ${t.sisa_hari} hari lagi
                     · Kesulitan ${t.kesulitan}/5
                 </p>
@@ -992,3 +991,12 @@ $("logoutBtn")?.addEventListener("click", async () => {
     localStorage.removeItem("pushOn");
     window.location.href = "/login";
 });
+
+// Highlight deadline: merah <=2 hari, kuning 3-5 hari, hijau 6+ hari (tugas selesai tanpa warna)
+function deadlineMark(t) {
+    const d = new Date(t.deadline + "T00:00:00");
+    const now = new Date(); now.setHours(0, 0, 0, 0);
+    const days = Math.round((d - now) / 86400000);
+    const level = Number(t.status) === 2 ? "" : days <= 2 ? "dl-late" : days <= 5 ? "dl-soon" : "dl-ok";
+    return `<mark class="dl ${level}">${fmt(t.deadline)}</mark>`;
+}
