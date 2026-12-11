@@ -4,3 +4,6 @@ settings.json
 subscriptions.json
 vapid_private.pem
 reminder_log.json
+
+.env
+.secret_key

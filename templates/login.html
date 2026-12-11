@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Masuk — Taskly</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="auth-body">
+
+  <main class="auth-card">
+
+    <div class="brand auth-brand">
+      <span class="brand-mark">✓</span>
+      <span>Taskly</span>
+    </div>
+
+    <p class="auth-sub">Kelola dan prioritaskan tugas kuliahmu.</p>
+
+    <div class="auth-tabs" role="tablist">
+      <button type="button" class="auth-tab active" id="tabLogin" role="tab">Masuk</button>
+      <button type="button" class="auth-tab" id="tabRegister" role="tab">Daftar</button>
+    </div>
+
+    <form id="loginForm" class="auth-form" autocomplete="on">
+      <label>
+        Email
+        <input type="email" id="loginEmail" name="email" autocomplete="email" required maxlength="190">
+      </label>
+
+      <label>
+        Password
+        <input type="password" id="loginPassword" name="password" autocomplete="current-password" required>
+      </label>
+
+      <button type="submit" class="btn btn-primary auth-submit">Masuk</button>
+    </form>
+
+    <form id="registerForm" class="auth-form hidden" autocomplete="on">
+      <label>
+        Nama
+        <input type="text" id="regName" name="nama" autocomplete="name" required maxlength="100">
+      </label>
+
+      <label>
+        Email
+        <input type="email" id="regEmail" name="email" autocomplete="email" required maxlength="190">
+      </label>
+
+      <label>
+        Password
+        <input type="password" id="regPassword" name="password" autocomplete="new-password" required minlength="8" maxlength="128">
+        <small>Minimal 8 karakter.</small>
+      </label>
+
+      <button type="submit" class="btn btn-primary auth-submit">Buat Akun</button>
+    </form>
+
+    <p class="auth-error hidden" id="authError" role="alert"></p>
+
+  </main>
+
+  <script src="{{ url_for('static', filename='auth.js') }}"></script>
+</body>
+</html>

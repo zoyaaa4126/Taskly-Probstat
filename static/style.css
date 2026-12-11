@@ -37,3 +37,35 @@
 .site-footer p{margin:0;font-size:11px;font-weight:600;letter-spacing:.2px}
 .dl{padding:1px 6px;border-radius:4px;font-weight:800;background:transparent;color:inherit}.dl-late{background:#ffd0d0;color:#9b1c1c}.dl-soon{background:#ffe066;color:#5c4500}.dl-ok{background:#e4f4e3;color:#285c2a}
 .form-panel{max-width:560px}.form-panel label{display:block;margin-bottom:12px;font-weight:700}.form-panel label input:not([type=checkbox]),.form-panel label select{display:block;width:100%;margin-top:5px;padding:9px;border:1px solid var(--line);border-radius:8px;font:inherit}.course-row{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+/* ===== Login / daftar ===== */
+.auth-body{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.auth-card{width:100%;max-width:380px;background:#fff;border-radius:18px;box-shadow:0 12px 40px rgba(60,40,140,.12);padding:28px 26px}
+.auth-brand{justify-content:center;padding:0 0 6px}
+.auth-sub{text-align:center;color:var(--muted);margin:0 0 18px}
+.auth-tabs{display:flex;gap:6px;background:var(--bg);border-radius:12px;padding:4px;margin-bottom:16px}
+.auth-tab{flex:1;border:0;background:transparent;border-radius:9px;padding:9px;font:inherit;font-weight:800;color:var(--muted);cursor:pointer}
+.auth-tab.active{background:#fff;color:var(--purple);box-shadow:0 2px 8px rgba(60,40,140,.1)}
+.auth-form{display:flex;flex-direction:column;gap:12px}
+.auth-form.hidden,.auth-error.hidden{display:none}
+.auth-form label,.settings-form label{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:13px}
+.auth-form input,.settings-form input,.settings-form select{font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+.auth-form input:focus,.settings-form input:focus,.settings-form select:focus{outline:2px solid var(--purple);outline-offset:1px}
+.auth-form small,.settings-form small{font-weight:600;color:var(--muted)}
+.auth-submit{width:100%;justify-content:center;margin-top:4px}
+.auth-error{margin:14px 0 0;padding:10px 12px;border-radius:10px;background:#ffe3e0;color:#9b1c1c;font-weight:700;font-size:13px}
+
+/* ===== Akun di topbar ===== */
+.user-chip{display:flex;align-items:center;gap:8px;padding:4px 6px 4px 4px;border-radius:999px;background:#fff;border:1px solid var(--line)}
+.user-avatar{width:30px;height:30px;border-radius:50%;background:var(--purple);color:#fff;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:13px}
+.user-name{font-weight:800;font-size:13px;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.logout-btn{border:0;background:#f0edff;color:var(--purple);font:inherit;font-weight:800;font-size:12px;border-radius:999px;padding:7px 12px;cursor:pointer}
+.logout-btn:hover{background:#e5e0ff}
+@media(max-width:720px){.user-name{display:none}}
+
+/* ===== Pengaturan pengingat ===== */
+.settings-form{display:flex;flex-direction:column;gap:16px;padding:20px;max-width:560px}
+.settings-form .check-row{flex-direction:row;align-items:center;gap:10px}
+.settings-form .check-row input{width:18px;height:18px;padding:0}
+.settings-form .inline-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.settings-form .inline-row input{width:90px}
+.settings-form .form-actions{display:flex;gap:10px;flex-wrap:wrap}

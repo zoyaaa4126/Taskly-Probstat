@@ -5,6 +5,10 @@ let courses = [];
 
 const $ = id => document.getElementById(id);
 
+const USER_ID = document.body.dataset.userId || "";
+const USER_NAME = document.body.dataset.userName || "";
+const FIRST_NAME = USER_NAME.split(" ")[0] || USER_NAME || "Mahasiswa";
+
 const statusNames = [
     "Belum Dikerjakan",
     "Sedang Dikerjakan",
@@ -51,12 +55,18 @@ function toast(msg) {
 
 async function api(url, options = {}) {
     const response = await fetch(url, {
+        ...options,
         headers: {
             "Content-Type": "application/json",
+            "X-Requested-With": "XMLHttpRequest",
             ...(options.headers || {})
-        },
-        ...options
+        }
     });
+
+    if (response.status === 401) {
+        window.location.href = "/login";
+        throw new Error("Sesi berakhir. Silakan login kembali.");
+    }
 
     const text = await response.text();
     let data = {};
@@ -385,18 +395,23 @@ function showPage(name) {
     );
 
     const titles = {
-        dashboard: "Halo, Mahasiswa! 👋",
+        dashboard: `Halo, ${FIRST_NAME}! 👋`,
         tasks: "Daftar Tugas",
         priority: "Prioritas Tugas",
         stats: "Statistik & Analisis",
         history: "Riwayat Tugas",
-        courses: "Kelola Mata Kuliah"
+        courses: "Kelola Mata Kuliah",
+        settings: "Pengaturan Pengingat"
     };
 
     $("greeting").textContent = titles[name] || name;
 
     if (name === "courses") {
         loadCourses();
+    }
+
+    if (name === "settings") {
+        loadSettings();
     }
 }
 
@@ -781,7 +796,7 @@ async function enablePush() {
             body: JSON.stringify(sub)
         });
 
-        localStorage.setItem("pushOn", "1");
+        localStorage.setItem("pushOn", USER_ID);
 
         toast("Web Push aktif. Notifikasi deadline akan dikirim dari server.");
 
@@ -845,7 +860,7 @@ function updatePushButton() {
     const on =
         ("Notification" in window) &&
         Notification.permission === "granted" &&
-        localStorage.getItem("pushOn") === "1";
+        localStorage.getItem("pushOn") === USER_ID;
 
     $("pushToggleBtn").textContent = on
         ? "Push aktif ✓"
@@ -882,27 +897,98 @@ $("pushToggleBtn")?.addEventListener("click", async () => {
 
 load();
 
-function deadlineMark(t){
-  const days=Math.round((new Date(t.deadline+"T00:00:00")-new Date().setHours(0,0,0,0))/86400000);
-  const level=Number(t.status)===2?"":days<=2?"dl-late":days<=5?"dl-soon":"dl-ok";
-  return `<mark class="dl ${level}">${fmt(t.deadline)}</mark>`;
+// =====================================================
+// PENGATURAN PENGINGAT
+// =====================================================
+
+async function loadSettings() {
+    try {
+        const cfg = await api("/api/settings");
+
+        $("setEnabled").checked = !!cfg.enabled;
+        $("setEmail").value = cfg.email || "";
+        $("setDays").value = cfg.days_before;
+        $("setEvery").value = cfg.every;
+        $("setUnit").value = cfg.unit;
+    } catch (error) {
+        toast(error.message);
+    }
 }
-function showCourses(list){
-  $("courseList").innerHTML=list.map(c=>`<option value="${esc(c)}"></option>`).join("");
-  $("courseItems").innerHTML=list.map(c=>`<div class="course-row"><span>${esc(c)}</span><button type="button" class="table-action delete" data-course="${esc(c)}">Hapus</button></div>`).join("");
-}
-async function changeCourse(method,nama){
-  try{showCourses(await api("/api/courses",{method,body:JSON.stringify({nama})}));return true}catch(e){toast(e.message)}
-}
-$("courseForm").onsubmit=async e=>{e.preventDefault();if(await changeCourse("POST",$("courseName").value)){$("courseName").value="";toast("Mata kuliah ditambahkan.")}};
-$("courseItems").onclick=e=>{const c=e.target.dataset.course;if(c&&confirm(`Hapus ${c}?`))changeCourse("DELETE",c)};
-$("settingsForm").onsubmit=async e=>{
-  e.preventDefault();
-  try{
-    await api("/api/settings",{method:"PUT",body:JSON.stringify({enabled:$("setEnabled").checked,email:$("setEmail").value,days_before:Number($("setDays").value),every:Number($("setEvery").value),unit:$("setUnit").value})});
-    toast("Pengaturan disimpan.");
-  }catch(err){toast(err.message)}
-};
-$("testEmail").onclick=async()=>{try{await api("/api/email/test",{method:"POST"});toast("Email tes terkirim.")}catch(e){toast(e.message)}};
-api("/api/courses").then(showCourses).catch(e=>toast(e.message));
-api("/api/settings").then(s=>{$("setEnabled").checked=s.enabled;$("setEmail").value=s.email;$("setDays").value=s.days_before;$("setEvery").value=s.every;$("setUnit").value=s.unit}).catch(e=>toast(e.message));
+
+$("settingsForm")?.addEventListener("submit", async e => {
+    e.preventDefault();
+
+    try {
+        await api("/api/settings", {
+            method: "PUT",
+            body: JSON.stringify({
+                enabled: $("setEnabled").checked,
+                email: $("setEmail").value,
+                days_before: Number($("setDays").value),
+                every: Number($("setEvery").value),
+                unit: $("setUnit").value
+            })
+        });
+
+        toast("Pengaturan disimpan.");
+    } catch (error) {
+        toast(error.message);
+    }
+});
+
+$("testEmail")?.addEventListener("click", async () => {
+    try {
+        await api("/api/email/test", { method: "POST" });
+        toast("Email tes terkirim.");
+    } catch (error) {
+        toast(error.message);
+    }
+});
+
+$("testPush")?.addEventListener("click", async () => {
+    try {
+        const result = await api("/api/push/test", { method: "POST" });
+
+        toast(
+            result.sent
+                ? "Push tes dikirim."
+                : "Belum ada perangkat yang aktif. Tekan \"Aktifkan push\" di ikon lonceng dulu."
+        );
+    } catch (error) {
+        toast(error.message);
+    }
+});
+
+// =====================================================
+// LOGOUT
+// =====================================================
+
+$("logoutBtn")?.addEventListener("click", async () => {
+    try {
+        // Lepas langganan push perangkat ini dari akun, supaya
+        // pengingat akun ini tidak muncul di browser orang berikutnya.
+        if ("serviceWorker" in navigator) {
+            const reg = await navigator.serviceWorker.getRegistration();
+            const sub = await reg?.pushManager.getSubscription();
+
+            if (sub) {
+                await api("/api/push/unsubscribe", {
+                    method: "POST",
+                    body: JSON.stringify({ endpoint: sub.endpoint })
+                });
+                await sub.unsubscribe();
+            }
+        }
+    } catch (error) {
+        console.warn("Gagal melepas push:", error);
+    }
+
+    try {
+        await api("/api/auth/logout", { method: "POST" });
+    } catch (error) {
+        console.warn(error);
+    }
+
+    localStorage.removeItem("pushOn");
+    window.location.href = "/login";
+});

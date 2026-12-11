@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 
-<body>
+<body data-user-id="{{ user.id }}" data-user-name="{{ user.nama }}">
 <div class="app-shell">
 
   <!-- SIDEBAR -->
@@ -52,6 +52,10 @@
       <a class="nav-link" href="#" data-page="courses">
         <span>▤</span>Kelola Mata Kuliah
       </a>
+
+      <a class="nav-link" href="#" data-page="settings">
+        <span>⚙</span>Pengaturan
+      </a>
     </nav>
 
     <div class="tip-box">
@@ -72,7 +76,7 @@
     <header class="topbar">
 
       <div>
-        <h2 id="greeting">Halo, Mahasiswa! 👋</h2>
+        <h2 id="greeting">Halo, {{ user.nama.split()[0] if user.nama.split() else user.nama }}! 👋</h2>
         <p>Yuk, selesaikan tugasmu satu per satu hari ini.</p>
       </div>
 
@@ -119,6 +123,14 @@
           </div>
 
         </div>
+
+        <!-- AKUN -->
+        <div class="user-chip">
+          <span class="user-avatar">{{ user.nama[:1] | upper }}</span>
+          <span class="user-name">{{ user.nama }}</span>
+          <button type="button" class="logout-btn" id="logoutBtn">Keluar</button>
+        </div>
+
       </div>
 
     </header>
@@ -539,6 +551,61 @@
 
         </div>
 
+      </article>
+
+    </section>
+
+
+    <!-- ================= PENGATURAN PENGINGAT ================= -->
+    <section id="settingsPage" class="page hidden">
+
+      <div class="page-heading">
+        <div>
+          <h1>Pengaturan Pengingat</h1>
+          <p>Atur kapan Taskly mengingatkan deadline tugasmu. Pengaturan ini hanya berlaku untuk akunmu.</p>
+        </div>
+      </div>
+
+      <article class="panel">
+        <form class="settings-form" id="settingsForm">
+
+          <label class="check-row">
+            <input type="checkbox" id="setEnabled">
+            Aktifkan pengingat otomatis
+          </label>
+
+          <label>
+            Kirim juga ke email (opsional)
+            <input type="email" id="setEmail" maxlength="190" placeholder="kosongkan jika hanya ingin notifikasi push">
+            <small>Notifikasi push dikirim ke perangkat yang sudah menekan "Aktifkan push" di ikon lonceng.</small>
+          </label>
+
+          <div class="inline-row">
+            Ingatkan mulai
+            <input type="number" id="setDays" min="0" max="60" required>
+            hari sebelum deadline
+          </div>
+
+          <div>
+            <div class="inline-row">
+              Ulangi setiap
+              <input type="number" id="setEvery" min="1" max="999" required>
+              <select id="setUnit">
+                <option value="menit">menit</option>
+                <option value="jam">jam</option>
+                <option value="hari">hari</option>
+              </select>
+            </div>
+            <small>Pengingat dicek berkala oleh server, jadi jeda yang sangat pendek bisa terasa lebih lambat.</small>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Simpan</button>
+            <button type="button" class="btn btn-light" id="testEmail">Kirim email tes</button>
+            <button type="button" class="btn btn-light" id="testPush">Kirim push tes</button>
+          </div>
+
+        </form>
       </article>
 
     </section>
